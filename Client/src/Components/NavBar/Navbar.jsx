@@ -33,6 +33,9 @@ const Navbar = (props) => {
             <Link to="/pets">Pets</Link>
           </li>
           <li>
+           <Link to="/matchmaker">AI Pet Matchmaker</Link>
+          </li>
+          <li>
             <Link to="/profile">Profile</Link>
           </li>
           <li>

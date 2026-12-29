@@ -10,6 +10,7 @@ import AdoptForm from "./Components/AdoptForm/AdoptForm";
 import AdminLogin from "./Components/AdminPanel/AdminLogin";
 import Profile from "./Components/Profile/Profile";
 import Auth from "./Components/Auth/Auth";
+import PetMatchmaker from "./Components/PetMatchmaker";
 import { useAuthContext } from './hooks/UseAuthContext';
 import "./App.css";
 import FourOhFourPage from "./Components/404/FourOhFourPage";
@@ -72,7 +73,17 @@ const App = () => {
             </ProtectedRoute>
           } 
         />
-         <Route 
+        <Route 
+          path="/matchmaker" 
+          element={
+            <ProtectedRoute user={user}>
+              <Layout>
+                <PetMatchmaker />
+              </Layout>
+            </ProtectedRoute>
+          } 
+        />
+        <Route 
           path="/profile" 
           element={
             <ProtectedRoute user={user}>
@@ -95,17 +106,16 @@ const App = () => {
         <Route 
           path="/admin" 
           element={
-              <AdminLogin />
+            <AdminLogin />
           } 
         />
-       
         <Route 
           path="/auth" 
           element={!user ? <Auth /> : <Navigate to="/" />} 
         />
-         <Route 
+        <Route 
           path="/*" 
-          element={<FourOhFourPage/>} 
+          element={<FourOhFourPage />} 
         />
       </Routes>
     </Router>

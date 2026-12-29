@@ -7,18 +7,18 @@ const Contact = () => {
       <div className="contactUs-left-para">
         <h3>Let's get in touch</h3>
         <i class="fa fa-envelope"></i>
-        <a class="mail-links" href="mailto:kashifkzmi5@gmail.com">
-          kashifkzmi5@gmail.com
+        <a class="mail-links" href="mailto:mdazadansari0210@gmail.com">
+          mdazadansari0210@gmail.com
         </a>
 
         <i class="fa fa-linkedin"></i>
-        <a class="mail-links" href="https://www.linkedin.com/in/kashiekzmi/">
-          User Name: kashiekzmi
+        <a class="mail-links" href="https://www.linkedin.com/in/mdazadansari2003/">
+          User Name: Azad
         </a>
 
         <i class="fa fa-github"></i>
-        <a class="mail-links" href="https://github.com/KaShiekzmi">
-          KaShiekzmi
+        <a class="mail-links" href="https://github.com/15azadansari">
+          Azad
         </a>
 
         <i class="fa fa-instagram"></i>
