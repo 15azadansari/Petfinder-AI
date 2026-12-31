@@ -14,6 +14,7 @@ import PetMatchmaker from "./Components/PetMatchmaker";
 import { useAuthContext } from './hooks/UseAuthContext';
 import "./App.css";
 import FourOhFourPage from "./Components/404/FourOhFourPage";
+import Chatbot from "./Components/Chatbot";
 
 const Layout = ({ children }) => (
   <>
@@ -31,94 +32,97 @@ const App = () => {
   const { user } = useAuthContext();
 
   return (
-    <Router>
-      <Routes>
-        <Route 
-          path="/" 
-          element={
-            <ProtectedRoute user={user}>
-              <Layout>
-                <Home description="Ensure you are fully prepared to provide proper care and attention to your pet before welcoming them into your home." />
-              </Layout>
-            </ProtectedRoute>
-          } 
-        />
-        <Route 
-          path="/services" 
-          element={
-            <ProtectedRoute user={user}>
-              <Layout>
-                <Services />
-              </Layout>
-            </ProtectedRoute>
-          } 
-        />
-        <Route 
-          path="/contact" 
-          element={
-            <ProtectedRoute user={user}>
-              <Layout>
-                <Contact />
-              </Layout>
-            </ProtectedRoute>
-          } 
-        />
-        <Route 
-          path="/pets" 
-          element={
-            <ProtectedRoute user={user}>
-              <Layout>
-                <Pets />
-              </Layout>
-            </ProtectedRoute>
-          } 
-        />
-        <Route 
-          path="/matchmaker" 
-          element={
-            <ProtectedRoute user={user}>
-              <Layout>
-                <PetMatchmaker />
-              </Layout>
-            </ProtectedRoute>
-          } 
-        />
-        <Route 
-          path="/profile" 
-          element={
-            <ProtectedRoute user={user}>
-              <Layout>
-                <Profile />
-              </Layout>
-            </ProtectedRoute>
-          } 
-        />
-        <Route 
-          path="/adopt-form" 
-          element={
-            <ProtectedRoute user={user}>
-              <Layout>
-                <AdoptForm />
-              </Layout>
-            </ProtectedRoute>
-          } 
-        />
-        <Route 
-          path="/admin" 
-          element={
-            <AdminLogin />
-          } 
-        />
-        <Route 
-          path="/auth" 
-          element={!user ? <Auth /> : <Navigate to="/" />} 
-        />
-        <Route 
-          path="/*" 
-          element={<FourOhFourPage />} 
-        />
-      </Routes>
-    </Router>
+    <>
+      <Chatbot />
+      <Router>
+        <Routes>
+          <Route
+            path="/"
+            element={
+              <ProtectedRoute user={user}>
+                <Layout>
+                  <Home description="Ensure you are fully prepared to provide proper care and attention to your pet before welcoming them into your home." />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/services"
+            element={
+              <ProtectedRoute user={user}>
+                <Layout>
+                  <Services />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/contact"
+            element={
+              <ProtectedRoute user={user}>
+                <Layout>
+                  <Contact />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/pets"
+            element={
+              <ProtectedRoute user={user}>
+                <Layout>
+                  <Pets />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/matchmaker"
+            element={
+              <ProtectedRoute user={user}>
+                <Layout>
+                  <PetMatchmaker />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute user={user}>
+                <Layout>
+                  <Profile />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/adopt-form"
+            element={
+              <ProtectedRoute user={user}>
+                <Layout>
+                  <AdoptForm />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin"
+            element={
+              <AdminLogin />
+            }
+          />
+          <Route
+            path="/auth"
+            element={!user ? <Auth /> : <Navigate to="/" />}
+          />
+          <Route
+            path="/*"
+            element={<FourOhFourPage />}
+          />
+        </Routes>
+      </Router>
+    </>
   );
 };
 

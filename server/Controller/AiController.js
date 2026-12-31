@@ -408,4 +408,51 @@ const matchPets = async (req, res) => {
   }
 };
 
-module.exports = { matchPets };
+// POST /ai/chat
+const chatWithAI = async (req, res) => {
+  try {
+    const { message, history = [] } = req.body;
+
+    if (!message || !message.trim()) {
+      return res.status(400).json({ error: 'Message is required' });
+    }
+
+    // Keep only the last 10 messages to save tokens and keep replies fast
+    const recentHistory = Array.isArray(history) ? history.slice(-10) : [];
+
+    const messages = [
+      {
+        role: 'system',
+        content: `You are PawFinds Assistant, a friendly, helpful AI chatbot for the PawFinds pet adoption platform.
+You can answer general questions about:
+- How PawFinds works (browsing approved pets, submitting an adoption form, listing a pet for adoption, using the AI Pet Matchmaker)
+- General pet care, feeding, training, grooming, and basic adoption preparation
+- General everyday questions in a concise, warm tone
+Keep replies short, clear, and practical. For urgent medical or emergency pet issues, advise visiting a local vet.`,
+      },
+      ...recentHistory.map((msg) => ({
+        role: msg.role === 'assistant' ? 'assistant' : 'user',
+        content: String(msg.content || ''),
+      })),
+      { role: 'user', content: message.trim() },
+    ];
+
+    const completion = await client.chat.completions.create({
+      model: 'gpt-4o-mini', // or whichever model you already use in matchPets
+      messages,
+      max_tokens: 100,
+      temperature: 0.7,
+    });
+
+    const reply =
+      completion.choices?.[0]?.message?.content?.trim() ||
+      "Sorry, I couldn't generate a response right now.";
+
+    res.status(200).json({ reply });
+  } catch (error) {
+    res.status(500).json({ error:error.message|| 'Failed to get AI response. Please try again.' });
+  }
+};
+
+
+module.exports = { matchPets, chatWithAI };

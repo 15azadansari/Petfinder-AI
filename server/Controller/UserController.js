@@ -280,7 +280,7 @@ const updateUser = async (req, res) => {
         user.email = newEmail;
         const updatedUser = await user.save();
 
-        res.status(200).json({ msg:"updated",info:updatedUser });
+        res.status(200).json({updatedUser });
     } catch (error) {
         res.status(500).json({ error: error.message });
     }
