@@ -133,15 +133,149 @@
 
 
 // 2. for openAI
+// const OpenAI = require('openai');
+// const Pet = require('../Model/PetModel');
+
+// const client = new OpenAI({
+//   apiKey: process.env.OPENAI_API_KEY,
+// });
+
+// const matchPets = async (req, res) => {
+//   try {
+//     const {
+//       livingSpace = 'Apartment',
+//       dailyTime = '1-2 hours',
+//       hasKidsOrPets = 'No',
+//       experience = 'First-time owner',
+//       preferredType = 'Any',
+//     } = req.body;
+
+//     // 1. Build MongoDB query (only Approved pets)
+//     const query = { status: 'Approved' };
+//     if (preferredType && preferredType !== 'Any') {
+//       query.type = preferredType;
+//     }
+
+//     // 2. Fetch public pet fields only (exclude email/phone for privacy & token savings)
+//     const pets = await Pet.find(query)
+//       .select('_id name type age area justification filename')
+//       .lean();
+
+//     // 3. Return early if no matching approved pets exist
+//     if (!pets.length) {
+//       return res.status(200).json({
+//         matches: [],
+//         message: 'No approved pets match your selected pet type right now.',
+//       });
+//     }
+
+//     // 4. Prepare pet list for the AI prompt
+//     const petListForAI = pets.map((pet) => ({
+//       petId: pet._id.toString(),
+//       name: pet.name,
+//       type: pet.type,
+//       age: pet.age,
+//       area: pet.area,
+//       description: pet.justification,
+//     }));
+
+//     // 5. Call OpenAI Responses API with strict JSON schema output
+//     const response = await client.responses.create({
+//       model:'gpt-4o',
+//       instructions:
+//         'You are a pet adoption matchmaker for PawFinds. Compare the user lifestyle answers against the provided list of approved pets and return up to 3 best matches, sorted from highest to lowest score (1-100). Use only petId values from the provided list. Give a concise, helpful 1-2 sentence reason for each match.',
+//       input: JSON.stringify({
+//         userPreferences: {
+//           livingSpace,
+//           dailyTime,
+//           hasKidsOrPets,
+//           experience,
+//           preferredType,
+//         },
+//         availablePets: petListForAI,
+//       }),
+//       text: {
+//         format: {
+//           type: 'json_schema',
+//           name: 'pet_matches',
+//           strict: true,
+//           schema: {
+//             type: 'object',
+//             properties: {
+//               matches: {
+//                 type: 'array',
+//                 items: {
+//                   type: 'object',
+//                   properties: {
+//                     petId: { type: 'string' },
+//                     score: { type: 'number' },
+//                     reason: { type: 'string' },
+//                   },
+//                   required: ['petId', 'score', 'reason'],
+//                   additionalProperties: false,
+//                 },
+//               },
+//             },
+//             required: ['matches'],
+//             additionalProperties: false,
+//           },
+//         },
+//       },
+//     });
+
+//     const parsed = JSON.parse(response.output_text);
+//     const rawMatches = Array.isArray(parsed.matches) ? parsed.matches : [];
+
+//     // 6. Validate every returned petId against real MongoDB records (prevents hallucinations)
+//     const petMap = new Map(pets.map((pet) => [pet._id.toString(), pet]));
+
+//     const validatedMatches = rawMatches
+//       .map((match) => {
+//         const realPet = petMap.get(match.petId);
+//         if (!realPet) return null;
+
+//         return {
+//           petId: match.petId,
+//           score: match.score,
+//           reason: match.reason,
+//           pet: {
+//             _id: realPet._id,
+//             name: realPet.name,
+//             type: realPet.type,
+//             age: realPet.age,
+//             area: realPet.area,
+//             filename: realPet.filename,
+//           },
+//         };
+//       })
+//       .filter(Boolean)
+//       .slice(0, 3);
+
+//     return res.status(200).json({ matches: validatedMatches });
+//   } catch (error) {
+//     console.error('AI Matchmaker Error:', error);
+//     return res.status(500).json({
+//       error: 'Failed to generate AI pet matches. Please try again later.',
+//     });
+//   }
+// };
+
+// module.exports = { matchPets };
+
+//2. OPENAI with comments
+
 const OpenAI = require('openai');
 const Pet = require('../Model/PetModel');
 
+// OpenAI client initialize karo .env file ki API key se
 const client = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
 });
 
+// User ki lifestyle preferences ke hisaab se best pets recommend karne ka controller
 const matchPets = async (req, res) => {
   try {
+    // Frontend se user ke answers nikalo; agar koi field na aaye to default value use hogi
     const {
       livingSpace = 'Apartment',
       dailyTime = '1-2 hours',
@@ -150,18 +284,20 @@ const matchPets = async (req, res) => {
       preferredType = 'Any',
     } = req.body;
 
-    // 1. Build MongoDB query (only Approved pets)
+    // Step 1: MongoDB filter query banao (sirf 'Approved' pets hi match hone chahiye)
     const query = { status: 'Approved' };
+    // Agar user ne 'Any' ke alawa koi specific type (jaise Dog, Cat) chuna hai, to filter add karo
     if (preferredType && preferredType !== 'Any') {
       query.type = preferredType;
     }
 
-    // 2. Fetch public pet fields only (exclude email/phone for privacy & token savings)
+    // Step 2: Sirf public fields fetch karo (email/phone hata kar privacy bachti hai aur AI tokens kam lagte hain)
+    // .lean() Mongoose document ke bajaye plain JavaScript objects return karta hai (faster hota hai)
     const pets = await Pet.find(query)
       .select('_id name type age area justification filename')
       .lean();
 
-    // 3. Return early if no matching approved pets exist
+    // Step 3: Agar koi approved pet available hi na ho, to AI call kiye bina wahin response bhej do
     if (!pets.length) {
       return res.status(200).json({
         matches: [],
@@ -169,7 +305,8 @@ const matchPets = async (req, res) => {
       });
     }
 
-    // 4. Prepare pet list for the AI prompt
+    // Step 4: Database pets ko clean format mein badlo jo AI ko prompt mein bheja jayega
+    // _id ko string mein convert kiya hai aur 'justification' ko AI ke liye 'description' naam diya hai
     const petListForAI = pets.map((pet) => ({
       petId: pet._id.toString(),
       name: pet.name,
@@ -179,11 +316,14 @@ const matchPets = async (req, res) => {
       description: pet.justification,
     }));
 
-    // 5. Call OpenAI Responses API with strict JSON schema output
+    // Step 5: OpenAI Responses API ko call karo aur strict JSON schema mein output maango
+    // strict: true se ensure hota hai ki AI exact yahi structure return kare ({ matches: [...] })
     const response = await client.responses.create({
-      model:'gpt-4o',
+      model: 'gpt-4o',
+      // AI ko uska role aur rules samjhao (top 3 matches, score 1-100, sirf diye gaye petId use karna)
       instructions:
         'You are a pet adoption matchmaker for PawFinds. Compare the user lifestyle answers against the provided list of approved pets and return up to 3 best matches, sorted from highest to lowest score (1-100). Use only petId values from the provided list. Give a concise, helpful 1-2 sentence reason for each match.',
+      // User ke answers aur available pets ki list JSON string bana kar AI ko bhejo
       input: JSON.stringify({
         userPreferences: {
           livingSpace,
@@ -194,6 +334,7 @@ const matchPets = async (req, res) => {
         },
         availablePets: petListForAI,
       }),
+      // Output format define karo: sirf { matches: [{ petId, score, reason }] } format allow hai
       text: {
         format: {
           type: 'json_schema',
@@ -212,7 +353,7 @@ const matchPets = async (req, res) => {
                     reason: { type: 'string' },
                   },
                   required: ['petId', 'score', 'reason'],
-                  additionalProperties: false,
+                  additionalProperties: false, // Koi extra field allowed nahi
                 },
               },
             },
@@ -223,17 +364,22 @@ const matchPets = async (req, res) => {
       },
     });
 
+    // AI se mile JSON text ko JavaScript object mein parse karo
     const parsed = JSON.parse(response.output_text);
     const rawMatches = Array.isArray(parsed.matches) ? parsed.matches : [];
 
-    // 6. Validate every returned petId against real MongoDB records (prevents hallucinations)
+    // Step 6: Fast lookup ke liye petId -> petObject ka Map banao
+    // Isse validate karte waqt AI ke hallucinated (fake) petIds filter ho jate hain
     const petMap = new Map(pets.map((pet) => [pet._id.toString(), pet]));
 
+    // Har AI match ko asli MongoDB pet record ke saath check aur combine karo
     const validatedMatches = rawMatches
       .map((match) => {
         const realPet = petMap.get(match.petId);
+        // Agar AI ne koi galat/fake petId de diya, to use ignore (null) kar do
         if (!realPet) return null;
 
+        // Valid match ke saath pet ki display details (including filename) attach karke return karo
         return {
           petId: match.petId,
           score: match.score,
@@ -248,11 +394,13 @@ const matchPets = async (req, res) => {
           },
         };
       })
-      .filter(Boolean)
-      .slice(0, 3);
+      .filter(Boolean) // Saari null entries hata do
+      .slice(0, 3);    // Safety limit: maximum 3 hi matches bhejo
 
+    // Final validated matches frontend ko bhej do
     return res.status(200).json({ matches: validatedMatches });
   } catch (error) {
+    // Agar OpenAI API fail ho ya koi unexpected error aaye
     console.error('AI Matchmaker Error:', error);
     return res.status(500).json({
       error: 'Failed to generate AI pet matches. Please try again later.',
@@ -261,4 +409,3 @@ const matchPets = async (req, res) => {
 };
 
 module.exports = { matchPets };
-
